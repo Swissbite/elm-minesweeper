@@ -15,9 +15,9 @@
 2. Run `nvm use` to activate Node `v26` from [.nvmrc](.nvmrc)
 3. Run `npm install` (the `postinstall` hook runs `elm-tooling install` automatically)
 
-Or open the repository in a **Dev Container**: [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) uses `mcr.microsoft.com/devcontainers/javascript-node:26`, runs `npm ci --legacy-peer-deps` on creation, forwards port `1234`, and installs the `Elmtooling.elm-ls-vscode` extension.
+Or open the repository in a **Dev Container**: [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json) uses `mcr.microsoft.com/devcontainers/javascript-node:26`, runs `npm ci` on creation, forwards port `1234`, and installs the `Elmtooling.elm-ls-vscode` extension.
 
-> **Peer-dependency note**: `@parcel/transformer-elm` still declares an older Elm peer range. If `npm install` fails with a peer-dependency conflict, run `npm install --legacy-peer-deps` (matching [README.md](README.md), the Dev Container, and CI). In CI, `NO_ELM_TOOLING_INSTALL=true` is scoped inline to `npm ci --prefer-offline --legacy-peer-deps`, followed by an explicit `npx --no-install elm-tooling install`.
+> **Peer-dependency note**: `@parcel/transformer-elm@2.16.4` declares `peerDependencies.elm: "^0.19.1-5"`, which rejects Elm `0.19.3-0`. To keep plain `npm install` and `npm ci` working without `--legacy-peer-deps` (matching [README.md](README.md), the Dev Container, and CI), [package.json](package.json) defines a scoped `overrides` entry (`"@parcel/transformer-elm": { "elm": "$elm" }`). This override can be removed once Parcel updates its Elm peer range upstream or the project migrates off Parcel. In CI, `NO_ELM_TOOLING_INSTALL=true` is scoped inline to `npm ci --prefer-offline`, followed by an explicit `npx --no-install elm-tooling install`.
 
 ### Essential Commands
 
@@ -208,7 +208,7 @@ npm run build           # Verify production build
 ### CI, Dependency Updates & Deployment
 - **PR & branch CI**: [.github/workflows/defaultbranches.yml](.github/workflows/defaultbranches.yml) runs on pushes to `feature/*`, `hotfix/*`, and `release/*`, and on pull requests targeting any branch (including stacked PRs).
 - **Deploy workflow**: [.github/workflows/main.yml](.github/workflows/main.yml) builds and deploys pushes to `main` to https://swissbite.github.io/elm-minesweeper/.
-- **Shared composite action**: [.github/actions/setup-lint-test-build/action.yml](.github/actions/setup-lint-test-build/action.yml) sets up Node from [.nvmrc](.nvmrc), caches `~/.elm`, runs `NO_ELM_TOOLING_INSTALL=true npm ci --prefer-offline --legacy-peer-deps` followed by `npx --no-install elm-tooling install`, then executes `format-validate`, `test`, and `build`.
+- **Shared composite action**: [.github/actions/setup-lint-test-build/action.yml](.github/actions/setup-lint-test-build/action.yml) sets up Node from [.nvmrc](.nvmrc), caches `~/.elm`, runs `NO_ELM_TOOLING_INSTALL=true npm ci --prefer-offline` followed by `npx --no-install elm-tooling install`, then executes `format-validate`, `test`, and `build`.
 - **Dependabot**: [.github/dependabot.yml](.github/dependabot.yml) schedules daily updates for `npm` and `elm`, and weekly updates for `github-actions` (covering both `/` and `/.github/actions/setup-lint-test-build`).
 - `githubPagePathPrefix = "elm-minesweeper"` in [src/Routing.elm](src/Routing.elm) handles GitHub Pages subpath routing (paired with `targets.frontend.publicUrl` in [package.json](package.json)).
 
@@ -218,7 +218,7 @@ npm run build           # Verify production build
 
 | Issue | Solution |
 |-------|----------|
-| `npm install` peer-dependency error | Run `npm install --legacy-peer-deps` (see `@parcel/transformer-elm` note above) |
+| `npm install` peer-dependency error | Verify the scoped `overrides` entry (`"@parcel/transformer-elm": { "elm": "$elm" }`) in [package.json](package.json) is intact (see note above) |
 | Hot reload not working | Restart `npm run start` |
 | Elm compiler errors | Check [elm.json](elm.json) and ensure binaries are installed via `npx elm-tooling install` |
 | Test file not found | Run `npm run test` — it auto-compiles |
