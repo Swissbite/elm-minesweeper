@@ -186,7 +186,7 @@ update msg model =
             navigationHandling request model
 
         SetScreenSize x y ->
-            ( { model | device = Element.classifyDevice { width = x, height = y } }, Cmd.none )
+            ( Game.setDevice (Element.classifyDevice { width = x, height = y }) model, Cmd.none )
 
         ToggleTheme ->
             let

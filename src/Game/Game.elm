@@ -15,7 +15,7 @@
 -}
 
 
-module Game.Game exposing (createPlayGameGrid, decodeStoredFinishedGameHistory, decodeStoredRunningGame, generatePlayGameGrid, initModel, resumableGame, resumeGame, sanitizePlaygroundDefinition, subscriptions, toKeyEventMsg, update, view)
+module Game.Game exposing (createPlayGameGrid, decodeStoredFinishedGameHistory, decodeStoredRunningGame, generatePlayGameGrid, initModel, resumableGame, resumeGame, sanitizePlaygroundDefinition, setDevice, subscriptions, toKeyEventMsg, update, view)
 
 {-| Game module for rendering the complete game, as long as the currentView in the model is set to Game.
 Exposes the basic update / view / subscription functions, so that Main.elm can use them.
@@ -24,7 +24,7 @@ Exposes the basic update / view / subscription functions, so that Main.elm can u
 import Array
 import Browser.Events
 import Colors
-import Element exposing (DeviceClass(..), Element)
+import Element exposing (Device, DeviceClass(..), Element)
 import Element.Background as Background
 import Element.Border as Border
 import Element.Events as Events
@@ -270,6 +270,39 @@ togglePause gameModel model =
             model
 
 
+{-| Switching between the mobile and the desktop layout rebuilds the board in the DOM,
+which would replay the end animation of a finished game. Paused prevents that.
+-}
+setDevice : Device -> { a | device : Device, game : Maybe GameModel } -> { a | device : Device, game : Maybe GameModel }
+setDevice device model =
+    let
+        layoutChanges =
+            isMobileDevice device /= isMobileDevice model.device
+
+        markEndAnimationAsPlayed gameModel =
+            case gameModel.gameBoardStatus of
+                FinishedGame _ _ _ ->
+                    { gameModel | gamePauseResumeState = Paused }
+
+                _ ->
+                    gameModel
+    in
+    { model
+        | device = device
+        , game =
+            if layoutChanges then
+                Maybe.map markEndAnimationAsPlayed model.game
+
+            else
+                model.game
+    }
+
+
+isMobileDevice : Device -> Bool
+isMobileDevice device =
+    device.class == Phone || device.class == Tablet
+
+
 updateTimePlayGame : GameModel -> { a | game : Maybe GameModel, runningGameSalt : String } -> Time.Posix -> ( { a | game : Maybe GameModel, runningGameSalt : String }, Cmd GameMsg )
 updateTimePlayGame gameModel model time =
     case ( gameModel.gameBoardStatus, gameModel.gamePauseResumeState ) of
@@ -431,7 +464,7 @@ boardViewConfig model cols rows =
     { cellSize = Styles.cellPixelSize model.device { cols = cols, rows = rows }
     , cols = cols
     , rows = rows
-    , isMobile = model.device.class == Phone || model.device.class == Tablet
+    , isMobile = isMobileDevice model.device
     , theme = model.theme
     }
 
