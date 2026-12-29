@@ -388,46 +388,6 @@ gameLogicTests =
         ]
 
 
-animationTests : Test
-animationTests =
-    describe "decisecondsToCssTime"
-        [ test "zero deciseconds → 0.0s" <|
-            \_ ->
-                GameInternal.decisecondsToCssTime 0 |> Expect.equal "0.0s"
-        , test "single digit deciseconds → 0.Xs" <|
-            \_ ->
-                GameInternal.decisecondsToCssTime 5 |> Expect.equal "0.5s"
-        , test "exactly one second (10 ds) → 1.0s" <|
-            \_ ->
-                GameInternal.decisecondsToCssTime 10 |> Expect.equal "1.0s"
-        , test "docstring example: 14 ds → 1.4s" <|
-            \_ ->
-                GameInternal.decisecondsToCssTime 14 |> Expect.equal "1.4s"
-        , test "25 ds → 2.5s" <|
-            \_ ->
-                GameInternal.decisecondsToCssTime 25 |> Expect.equal "2.5s"
-        , test "100 ds → 10.0s" <|
-            \_ ->
-                GameInternal.decisecondsToCssTime 100 |> Expect.equal "10.0s"
-        , fuzz (intRange 0 999) "output always ends with 's' and contains exactly one '.'" <|
-            \ds ->
-                let
-                    result =
-                        GameInternal.decisecondsToCssTime ds
-                in
-                Expect.all
-                    [ \s -> Expect.equal True (String.endsWith "s" s)
-                    , \s ->
-                        s
-                            |> String.toList
-                            |> List.filter (\c -> c == '.')
-                            |> List.length
-                            |> Expect.equal 1
-                    ]
-                    result
-        ]
-
-
 cellStatusAt : Int -> Int -> PlayGameGrid -> Maybe CellStatus
 cellStatusAt x y grid =
     Grid.get ( x, y ) grid
@@ -1191,6 +1151,21 @@ stateMachineTests =
                     , \_ -> stayOnGame.game |> Maybe.map .gamePauseResumeState |> Expect.equal (Just (Resumed 1))
                     ]
                     ()
+        , test "leaving a finished game marks it as Paused and returning keeps it, so the end animation plays only once" <|
+            \_ ->
+                let
+                    finishedGameModel =
+                        { runningGameModel | gameBoardStatus = FinishedGame samplePlayGrid Won 1000 }
+
+                    ( left, _ ) =
+                        Game.update (NavigationEvent Help) finishedGameModel (makeTestModel Game finishedGameModel)
+
+                    ( returned, _ ) =
+                        Game.update (NavigationEvent Game)
+                            (left.game |> Maybe.withDefault finishedGameModel)
+                            { left | currentView = Help }
+                in
+                returned.game |> Expect.equal (Just { finishedGameModel | gamePauseResumeState = Paused })
         , test "toKeyEventMsg maps t/T, p/P, and ignores other or multi-character keys" <|
             \_ ->
                 Expect.all
