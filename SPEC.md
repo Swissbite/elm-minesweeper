@@ -10,7 +10,7 @@ The goal of this project is to provide a fully functional, visually polished Min
 - **Persistence:** User history and settings are stored locally in the browser's `localStorage` (with graceful degradation if unavailable).
 
 ## 2. Technical Stack
-- **Language:** Elm 0.19.1
+- **Language:** Elm 0.19.3
 - **UI & Layout:** `elm-ui` (Typed UI composition, replacing manual CSS)
 - **Data Structures:** `elm-grid` for 2D board representation.
 - **Build System:** Parcel 2.x
