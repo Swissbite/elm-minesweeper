@@ -15,7 +15,7 @@
 -}
 
 
-module Game.Game exposing (decodeStoredFinishedGameHistory, decodeStoredRunningGame, initModel, resumableGame, resumeGame, subscriptions, update, view)
+module Game.Game exposing (createPlayGameGrid, decodeStoredFinishedGameHistory, decodeStoredRunningGame, generatePlayGameGrid, initModel, resumableGame, resumeGame, sanitizePlaygroundDefinition, subscriptions, toKeyEventMsg, update, view)
 
 {-| Game module for rendering the complete game, as long as the currentView in the model is set to Game.
 Exposes the basic update / view / subscription functions, so that Main.elm can use them.
@@ -174,7 +174,7 @@ toKeyEventMsg eventKeyString =
 ----- UPDATE -----
 
 
-update : GameMsg -> GameModel -> Model -> ( Model, Cmd GameMsg )
+update : GameMsg -> GameModel -> { a | game : Maybe GameModel, playedGameHistory : List FinishedGameHistoryEntry, currentView : View, runningGameSalt : String } -> ( { a | game : Maybe GameModel, playedGameHistory : List FinishedGameHistoryEntry, currentView : View, runningGameSalt : String }, Cmd GameMsg )
 update gameMsg gameModel model =
     case gameMsg of
         NoUpdate ->
@@ -245,14 +245,14 @@ update gameMsg gameModel model =
 
 {-| Persists the current running game of the top level model, if there is one.
 -}
-saveRunningGameOf : Model -> Cmd GameMsg
+saveRunningGameOf : { a | game : Maybe GameModel, runningGameSalt : String } -> Cmd GameMsg
 saveRunningGameOf model =
     model.game
         |> Maybe.map (saveRunningGame model.runningGameSalt)
         |> Maybe.withDefault Cmd.none
 
 
-togglePause : GameModel -> Model -> Model
+togglePause : GameModel -> { a | game : Maybe GameModel } -> { a | game : Maybe GameModel }
 togglePause gameModel model =
     case ( gameModel.gameBoardStatus, gameModel.gamePauseResumeState ) of
         ( RunningGame _, Paused ) ->
@@ -265,7 +265,7 @@ togglePause gameModel model =
             model
 
 
-updateTimePlayGame : GameModel -> Model -> Time.Posix -> ( Model, Cmd GameMsg )
+updateTimePlayGame : GameModel -> { a | game : Maybe GameModel, runningGameSalt : String } -> Time.Posix -> ( { a | game : Maybe GameModel, runningGameSalt : String }, Cmd GameMsg )
 updateTimePlayGame gameModel model time =
     case ( gameModel.gameBoardStatus, gameModel.gamePauseResumeState ) of
         ( RunningGame _, Resumed timesResume ) ->
@@ -294,7 +294,7 @@ updateTimePlayGame gameModel model time =
             ( model, Cmd.none )
 
 
-updateModelByClickOnGameCell : Coordinate -> GameModel -> Model -> ( Model, Cmd GameMsg )
+updateModelByClickOnGameCell : Coordinate -> GameModel -> { a | game : Maybe GameModel, playedGameHistory : List FinishedGameHistoryEntry, runningGameSalt : String } -> ( { a | game : Maybe GameModel, playedGameHistory : List FinishedGameHistoryEntry, runningGameSalt : String }, Cmd GameMsg )
 updateModelByClickOnGameCell coords gameModel model =
     case ( gameModel.gamePauseResumeState, gameModel.gameBoardStatus ) of
         ( Resumed _, RunningGame playGrid ) ->
