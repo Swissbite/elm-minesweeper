@@ -54,7 +54,7 @@ Alternatively, you can use a Dev Container via [.devcontainer/devcontainer.json]
 1. `nvm use`
 2. `npm install`
 
-Note: this project currently uses Elm `0.19.3` with a Parcel transformer that still declares an older Elm peer range. If `npm install` fails with a peer-dependency conflict, run `npm install --legacy-peer-deps` once to work around the upstream metadata mismatch until the Parcel package metadata is updated.
+Note: `package.json` includes a scoped `overrides` entry for `@parcel/transformer-elm` so plain `npm install` / `npm ci` works with Elm `0.19.3` without `--legacy-peer-deps`.
 
 ### Local development
 

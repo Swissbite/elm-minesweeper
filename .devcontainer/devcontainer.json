@@ -1,7 +1,7 @@
 {
   "name": "Elm Minesweeper",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:26",
-  "postCreateCommand": "npm ci --legacy-peer-deps",
+  "postCreateCommand": "npm ci",
   "forwardPorts": [1234],
   "customizations": {
     "vscode": {

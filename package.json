@@ -45,6 +45,11 @@
     "parcel": "^2.16.4",
     "svgo": "^4.1.0"
   },
+  "overrides": {
+    "@parcel/transformer-elm": {
+      "elm": "$elm"
+    }
+  },
   "targets": {
     "frontend": {
       "distDir": "./build",
