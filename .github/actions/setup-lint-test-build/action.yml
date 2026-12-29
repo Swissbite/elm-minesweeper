@@ -5,24 +5,26 @@ runs:
   steps:
   # Setup node
   - name: Setup node
-    uses: actions/setup-node@v6
+    uses: actions/setup-node@v7
     with:
       node-version-file: '.nvmrc'
       cache: 'npm'
 
   - name: using cache for .elm
-    uses: actions/cache@v5
+    uses: actions/cache@v6
     with:
       path: '~/.elm'
-      key: ${{ runner.os }}-elm-${{ hashFiles('./elm-tooling.json') }}
+      key: ${{ runner.os }}-elm-${{ hashFiles('./elm-tooling.json', './elm.json') }}
+      restore-keys: |
+        ${{ runner.os }}-elm-${{ hashFiles('./elm-tooling.json') }}
+        ${{ runner.os }}-elm-
 
   - name: Install node dependencies
     shell: bash
     run: |
       # Parcel's Elm transformer still declares the older Elm peer range, so we
       # use legacy peer resolution only in CI until the upstream metadata catches up.
-      export NO_ELM_TOOLING_INSTALL=true
-      npm ci --prefer-offline --legacy-peer-deps
+      NO_ELM_TOOLING_INSTALL=true npm ci --prefer-offline --legacy-peer-deps
       npx --no-install elm-tooling install
 
   - name: Making sure the installation worked
@@ -34,12 +36,12 @@ runs:
 
   - name: Lint source
     shell: bash
-    run: npx elm-format ./src ./tests --validate
+    run: npm run format-validate
 
   - name: Run tests
     shell: bash
     run: npm run test
-    
+
   - name: Build elm application
     shell: bash
     run: npm run build

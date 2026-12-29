@@ -1,22 +1,14 @@
-# This is a basic workflow to help you get started with Actions
-
 name: Build and deploy elm-minesweeper
 
 # Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the main branch
+  # Triggers the workflow on push events to the main branch
   push:
-    branches: 
+    branches:
       - main
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
-
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
-permissions:
-  contents: read
-  pages: write
-  id-token: write
 
 # Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
 # However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
@@ -28,11 +20,12 @@ concurrency:
 jobs:
   test-and-build:
     runs-on: ubuntu-latest
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    permissions:
+      contents: read
+      pages: write
     steps:
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         name: Checkout sources
 
       - uses: ./.github/actions/setup-lint-test-build
@@ -49,11 +42,12 @@ jobs:
           retention-days: 1
 
   publish-build:
-    needs: 
+    needs:
       - test-and-build
     runs-on: ubuntu-latest
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
