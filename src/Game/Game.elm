@@ -15,7 +15,7 @@
 -}
 
 
-module Game.Game exposing (decodeStoredFinishedGameHistory, decodeStoredRunningGame, initModel, resumeGame, subscriptions, update, view)
+module Game.Game exposing (createPlayGameGrid, decodeStoredFinishedGameHistory, decodeStoredRunningGame, generatePlayGameGrid, initModel, resumableGame, resumeGame, sanitizePlaygroundDefinition, subscriptions, toKeyEventMsg, update, view)
 
 {-| Game module for rendering the complete game, as long as the currentView in the model is set to Game.
 Exposes the basic update / view / subscription functions, so that Main.elm can use them.
@@ -95,6 +95,44 @@ resumeGame gameModel =
             gameModel
 
 
+{-| The running game the start page should offer to resume, if any.
+
+Both the live in-memory game and the game restored from local storage are
+considered so the resume tile shows up immediately, without a page reload. The
+live game (`model.game`) takes precedence: while the player browses the start
+page, history or help view the running game stays in `model.game` and is not
+copied back into `model.savedGame`, which is only populated once on startup.
+
+Only a `RunningGame` is resumable — a game still waiting on the first click or an
+already finished game is ignored (these are never persisted either, see the
+encoder).
+
+-}
+resumableGame : Maybe GameModel -> Maybe GameModel -> Maybe GameModel
+resumableGame activeGame savedGame =
+    case onlyRunningGame activeGame of
+        Just gameModel ->
+            Just gameModel
+
+        Nothing ->
+            onlyRunningGame savedGame
+
+
+onlyRunningGame : Maybe GameModel -> Maybe GameModel
+onlyRunningGame maybeGameModel =
+    case maybeGameModel of
+        Just gameModel ->
+            case gameModel.gameBoardStatus of
+                RunningGame _ ->
+                    Just gameModel
+
+                _ ->
+                    Nothing
+
+        Nothing ->
+            Nothing
+
+
 subscriptions : Model -> GameModel -> Sub GameMsg
 subscriptions m gameModel =
     case ( m.currentView, gameModel.gameBoardStatus ) of
@@ -137,7 +175,7 @@ toKeyEventMsg eventKeyString =
 ----- UPDATE -----
 
 
-update : GameMsg -> GameModel -> Model -> ( Model, Cmd GameMsg )
+update : GameMsg -> GameModel -> { a | game : Maybe GameModel, playedGameHistory : List FinishedGameHistoryEntry, currentView : View, runningGameSalt : String } -> ( { a | game : Maybe GameModel, playedGameHistory : List FinishedGameHistoryEntry, currentView : View, runningGameSalt : String }, Cmd GameMsg )
 update gameMsg gameModel model =
     case gameMsg of
         NoUpdate ->
@@ -208,14 +246,14 @@ update gameMsg gameModel model =
 
 {-| Persists the current running game of the top level model, if there is one.
 -}
-saveRunningGameOf : Model -> Cmd GameMsg
+saveRunningGameOf : { a | game : Maybe GameModel, runningGameSalt : String } -> Cmd GameMsg
 saveRunningGameOf model =
     model.game
         |> Maybe.map (saveRunningGame model.runningGameSalt)
         |> Maybe.withDefault Cmd.none
 
 
-togglePause : GameModel -> Model -> Model
+togglePause : GameModel -> { a | game : Maybe GameModel } -> { a | game : Maybe GameModel }
 togglePause gameModel model =
     case ( gameModel.gameBoardStatus, gameModel.gamePauseResumeState ) of
         ( RunningGame _, Paused ) ->
@@ -228,7 +266,7 @@ togglePause gameModel model =
             model
 
 
-updateTimePlayGame : GameModel -> Model -> Time.Posix -> ( Model, Cmd GameMsg )
+updateTimePlayGame : GameModel -> { a | game : Maybe GameModel, runningGameSalt : String } -> Time.Posix -> ( { a | game : Maybe GameModel, runningGameSalt : String }, Cmd GameMsg )
 updateTimePlayGame gameModel model time =
     case ( gameModel.gameBoardStatus, gameModel.gamePauseResumeState ) of
         ( RunningGame _, Resumed timesResume ) ->
@@ -257,7 +295,7 @@ updateTimePlayGame gameModel model time =
             ( model, Cmd.none )
 
 
-updateModelByClickOnGameCell : Coordinate -> GameModel -> Model -> ( Model, Cmd GameMsg )
+updateModelByClickOnGameCell : Coordinate -> GameModel -> { a | game : Maybe GameModel, playedGameHistory : List FinishedGameHistoryEntry, runningGameSalt : String } -> ( { a | game : Maybe GameModel, playedGameHistory : List FinishedGameHistoryEntry, runningGameSalt : String }, Cmd GameMsg )
 updateModelByClickOnGameCell coords gameModel model =
     case ( gameModel.gamePauseResumeState, gameModel.gameBoardStatus ) of
         ( Resumed _, RunningGame playGrid ) ->

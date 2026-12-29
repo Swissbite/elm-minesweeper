@@ -15,7 +15,7 @@
 -}
 
 
-module Game.History exposing (GameHistoryQuery, queryParser, update, view)
+module Game.History exposing (GameHistoryQuery, formatDate, formatDuration, nextOrderDirection, queryParser, sortAndFilterListByQueryParameter, update, view)
 
 import Colors
 import Dict
@@ -642,7 +642,7 @@ queryParser =
         )
 
 
-update : GameHistoryMsg -> Model -> ( Model, Cmd GameHistoryMsg )
+update : GameHistoryMsg -> { a | playedGameHistory : List FinishedGameHistoryEntry, currentView : View } -> ( { a | playedGameHistory : List FinishedGameHistoryEntry, currentView : View }, Cmd GameHistoryMsg )
 update msg model =
     case msg of
         DeleteAll ->

@@ -49,10 +49,12 @@ This project will be an on/off project ;-)
 ## Setup the project
 
 Use [nvm](https://github.com/nvm-sh/nvm) or [nvm-windows](https://github.com/coreybutler/nvm-windows) to have the correct node version installed.
-On Microsoft Windows, you may consider to use the dev environments on Docker for Desktop.
+Alternatively, you can use a Dev Container via [.devcontainer/devcontainer.json](.devcontainer/devcontainer.json).
 
 1. `nvm use`
 2. `npm install`
+
+Note: `package.json` includes a scoped `overrides` entry for `@parcel/transformer-elm` so plain `npm install` / `npm ci` works with Elm `0.19.3` without `--legacy-peer-deps`.
 
 ### Local development
 
