@@ -479,8 +479,11 @@ boardViewport boardConfig boardElement =
         , Element.htmlAttribute <| HA.style "touch-action" "pan-x pan-y pinch-zoom"
         ]
     <|
+        -- Auto margins instead of Element.centerX: a centered board that is wider than the
+        -- viewport overflows to both sides, and the left overflow cannot be scrolled to.
         Element.el
-            [ Element.centerX
+            [ Element.htmlAttribute <| HA.style "margin-left" "auto"
+            , Element.htmlAttribute <| HA.style "margin-right" "auto"
             , Element.alignTop
             ]
             boardElement
