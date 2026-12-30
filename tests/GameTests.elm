@@ -17,6 +17,7 @@
 
 module GameTests exposing (..)
 
+import Element exposing (Device, DeviceClass(..), Orientation(..))
 import Expect
 import Fuzz exposing (intRange)
 import Game.Game as Game
@@ -1149,6 +1150,41 @@ stateMachineTests =
                     [ \_ -> pausedGame.gamePauseResumeState |> Expect.equal Paused
                     , \_ -> returnedToGame.game |> Maybe.map .gamePauseResumeState |> Expect.equal (Just (Resumed 1))
                     , \_ -> stayOnGame.game |> Maybe.map .gamePauseResumeState |> Expect.equal (Just (Resumed 1))
+                    ]
+                    ()
+        , test "leaving a finished game marks it as Paused and returning keeps it, so the end animation plays only once" <|
+            \_ ->
+                let
+                    finishedGameModel =
+                        { runningGameModel | gameBoardStatus = FinishedGame samplePlayGrid Won 1000 }
+
+                    ( left, _ ) =
+                        Game.update (NavigationEvent Help) finishedGameModel (makeTestModel Game finishedGameModel)
+
+                    ( returned, _ ) =
+                        Game.update (NavigationEvent Game)
+                            (left.game |> Maybe.withDefault finishedGameModel)
+                            { left | currentView = Help }
+                in
+                returned.game |> Expect.equal (Just { finishedGameModel | gamePauseResumeState = Paused })
+        , test "switching between desktop and mobile layout marks a finished game as Paused, so the end animation plays only once" <|
+            \_ ->
+                let
+                    finishedGameModel =
+                        { runningGameModel | gameBoardStatus = FinishedGame samplePlayGrid Won 1000 }
+
+                    pauseStateAfter from to gameModel =
+                        { device = Device from Landscape, game = Just gameModel }
+                            |> Game.setDevice (Device to Landscape)
+                            |> .game
+                            |> Maybe.map .gamePauseResumeState
+                in
+                Expect.all
+                    [ \_ -> pauseStateAfter Desktop Tablet finishedGameModel |> Expect.equal (Just Paused)
+                    , \_ -> pauseStateAfter Phone BigDesktop finishedGameModel |> Expect.equal (Just Paused)
+                    , \_ -> pauseStateAfter Desktop BigDesktop finishedGameModel |> Expect.equal (Just (Resumed 1))
+                    , \_ -> pauseStateAfter Tablet Phone finishedGameModel |> Expect.equal (Just (Resumed 1))
+                    , \_ -> pauseStateAfter Desktop Tablet runningGameModel |> Expect.equal (Just (Resumed 1))
                     ]
                     ()
         , test "toKeyEventMsg maps t/T, p/P, and ignores other or multi-character keys" <|

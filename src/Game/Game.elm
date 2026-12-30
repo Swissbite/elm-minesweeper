@@ -15,7 +15,7 @@
 -}
 
 
-module Game.Game exposing (createPlayGameGrid, decodeStoredFinishedGameHistory, decodeStoredRunningGame, generatePlayGameGrid, initModel, resumableGame, resumeGame, sanitizePlaygroundDefinition, subscriptions, toKeyEventMsg, update, view)
+module Game.Game exposing (createPlayGameGrid, decodeStoredFinishedGameHistory, decodeStoredRunningGame, generatePlayGameGrid, initModel, resumableGame, resumeGame, sanitizePlaygroundDefinition, setDevice, subscriptions, toKeyEventMsg, update, view)
 
 {-| Game module for rendering the complete game, as long as the currentView in the model is set to Game.
 Exposes the basic update / view / subscription functions, so that Main.elm can use them.
@@ -24,13 +24,14 @@ Exposes the basic update / view / subscription functions, so that Main.elm can u
 import Array
 import Browser.Events
 import Colors
-import Element exposing (DeviceClass(..), Element)
+import Element exposing (Device, DeviceClass(..), Element)
 import Element.Background as Background
 import Element.Border as Border
 import Element.Events as Events
 import Element.Font as Font
 import Element.Input as Input
 import Element.Lazy as Lazy
+import Game.Confetti as Confetti
 import Game.Internal exposing (..)
 import Grid
 import Html.Attributes as HA
@@ -261,8 +262,45 @@ togglePause gameModel model =
         ( RunningGame _, Resumed _ ) ->
             { model | game = Just { gameModel | gamePauseResumeState = Paused } }
 
+        ( FinishedGame _ _ _, Resumed _ ) ->
+            -- Leaving a finished game: Paused keeps its end animation from replaying on return.
+            { model | game = Just { gameModel | gamePauseResumeState = Paused } }
+
         _ ->
             model
+
+
+{-| Switching between the mobile and the desktop layout rebuilds the board in the DOM,
+which would replay the end animation of a finished game. Paused prevents that.
+-}
+setDevice : Device -> { a | device : Device, game : Maybe GameModel } -> { a | device : Device, game : Maybe GameModel }
+setDevice device model =
+    let
+        layoutChanges =
+            isMobileDevice device /= isMobileDevice model.device
+
+        markEndAnimationAsPlayed gameModel =
+            case gameModel.gameBoardStatus of
+                FinishedGame _ _ _ ->
+                    { gameModel | gamePauseResumeState = Paused }
+
+                _ ->
+                    gameModel
+    in
+    { model
+        | device = device
+        , game =
+            if layoutChanges then
+                Maybe.map markEndAnimationAsPlayed model.game
+
+            else
+                model.game
+    }
+
+
+isMobileDevice : Device -> Bool
+isMobileDevice device =
+    device.class == Phone || device.class == Tablet
 
 
 updateTimePlayGame : GameModel -> { a | game : Maybe GameModel, runningGameSalt : String } -> Time.Posix -> ( { a | game : Maybe GameModel, runningGameSalt : String }, Cmd GameMsg )
@@ -409,7 +447,7 @@ view model gameModel =
                     boardConfigFromPlayGrid playGrid
             in
             gameScreenLayout model gameModel boardConfig <|
-                Lazy.lazy3 finishedGameView boardConfig playGrid finishedStatus
+                Lazy.lazy4 finishedGameView boardConfig gameModel.gamePauseResumeState playGrid finishedStatus
 
 
 type alias BoardViewConfig =
@@ -426,7 +464,7 @@ boardViewConfig model cols rows =
     { cellSize = Styles.cellPixelSize model.device { cols = cols, rows = rows }
     , cols = cols
     , rows = rows
-    , isMobile = model.device.class == Phone || model.device.class == Tablet
+    , isMobile = isMobileDevice model.device
     , theme = model.theme
     }
 
@@ -441,7 +479,7 @@ gameScreenLayout model gameModel boardConfig boardElement =
             , Element.spacing 12
             ]
             [ mobileStatusBarElement model gameModel
-            , Element.el [ Element.width Element.fill, Element.height Element.fill ] <| boardViewport boardConfig boardElement
+            , Element.el (Element.width Element.fill :: Element.height Element.fill :: winCelebration gameModel) <| boardViewport boardConfig boardElement
             , mobileActionBarElement model gameModel
             ]
 
@@ -453,14 +491,29 @@ gameScreenLayout model gameModel boardConfig boardElement =
             , Element.spacing 20
             ]
             [ Element.el
-                [ Element.width Element.fill
-                , Element.height Element.fill
-                , Element.htmlAttribute <| HA.style "min-width" "0"
-                ]
+                ([ Element.width Element.fill
+                 , Element.height Element.fill
+                 , Element.htmlAttribute <| HA.style "min-width" "0"
+                 ]
+                    ++ winCelebration gameModel
+                )
               <|
                 boardViewport boardConfig boardElement
             , sidebarElement model gameModel
             ]
+
+
+{-| Confetti in front of the whole board panel. It has to be placed around the
+boardViewport rather than inside of it, otherwise it would scroll with the board.
+-}
+winCelebration : GameModel -> List (Element.Attribute GameMsg)
+winCelebration gameModel =
+    case ( gameModel.gameBoardStatus, gameModel.gamePauseResumeState ) of
+        ( FinishedGame _ Won _, Resumed _ ) ->
+            [ Element.inFront Confetti.overlay ]
+
+        _ ->
+            []
 
 
 boardViewport : BoardViewConfig -> Element GameMsg -> Element GameMsg
@@ -757,22 +810,41 @@ pausedGameView boardConfig playGameGrid =
             Element.el
                 [ Element.width Element.fill
                 , Element.height Element.fill
-                , Background.color <| Element.rgba255 255 0 0 0.5
+                , Background.color <| Element.rgba255 20 20 40 0.82
+                , Element.htmlAttribute <| HA.class "pause-overlay"
                 ]
             <|
-                Element.el
-                    [ Element.centerX
-                    , Element.centerY
-                    , Font.extraBold
-                    , Font.size <|
-                        if boardConfig.isMobile then
-                            mobilePauseOverlayFontSize
-
-                        else
-                            desktopPauseOverlayFontSize
+                Element.column
+                    [ Element.spacing 16
+                    , Element.htmlAttribute <| HA.class "pause-label"
                     ]
-                <|
-                    Element.text "Paused"
+                    [ Element.el
+                        [ Element.centerX
+                        , Font.size <|
+                            if boardConfig.isMobile then
+                                mobilePauseOverlayFontSize
+
+                            else
+                                desktopPauseOverlayFontSize
+                        , Element.htmlAttribute <| HA.class "hourglass-flip"
+                        , Element.htmlAttribute <| HA.attribute "aria-hidden" "true"
+                        ]
+                      <|
+                        Element.text "⏳"
+                    , Element.el
+                        [ Element.centerX
+                        , Font.extraBold
+                        , Font.size <|
+                            if boardConfig.isMobile then
+                                mobilePauseOverlayFontSize // 2
+
+                            else
+                                desktopPauseOverlayFontSize // 2
+                        , Font.color Colors.white
+                        ]
+                      <|
+                        Element.text "Paused"
+                    ]
         ]
     <|
         gameView playGameGrid <|
@@ -798,11 +870,19 @@ runningGameCellToElement theme cellSize x y cell =
             Element.el (Styles.openedMineNeighbourCellStyle theme cellSize neighbours ++ [ Events.onClick <| ClickOnGameCell { x = x, y = y } ]) <| Element.el [ Element.centerX, Element.centerY ] <| Element.text (String.fromInt neighbours)
 
 
-finishedGameView : BoardViewConfig -> PlayGameGrid -> GameResult -> Element GameMsg
-finishedGameView boardConfig playGameGrid _ =
-    Element.column [ Element.alignTop ]
-        [ finishedGridToView boardConfig playGameGrid
-        ]
+finishedGameView : BoardViewConfig -> PauseResumeState -> PlayGameGrid -> GameResult -> Element GameMsg
+finishedGameView boardConfig pauseResumeState playGameGrid result =
+    let
+        shakeAttributes =
+            case ( result, pauseResumeState ) of
+                ( Lost, Resumed _ ) ->
+                    [ Element.htmlAttribute <| HA.class "board-shake" ]
+
+                _ ->
+                    []
+    in
+    Element.el (Element.alignTop :: shakeAttributes) <|
+        finishedGridToView boardConfig playGameGrid
 
 
 finishedGridToView : BoardViewConfig -> PlayGameGrid -> Element GameMsg

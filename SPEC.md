@@ -43,6 +43,7 @@ The goal of this project is to provide a fully functional, visually polished Min
 - **Theming:** Dynamic dark/light theme switch support.
 - **Game History:** A dedicated view to browse past games, filterable by result (Won/Lost) and sortable by duration, date, or difficulty.
 - **Visual Feedback:** Interactive feedback for cell hovering, clicking, and state changes (Reveal vs. Flag mode).
+- **Animations:** Confetti once on a win, a short board shake on a loss, a fading overlay with a turning hourglass while paused. The overlay never reveals the board. Animations must not block input, must not replay when returning to a finished game or when the layout changes, and are disabled for `prefers-reduced-motion: reduce`.
 - **Resume:** An interrupted running game survives reloads and navigation. It is offered as a resume tile at the top of the selection view; until resumed the game counts as paused.
 
 ## 5. Persistence Schema

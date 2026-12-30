@@ -3,6 +3,7 @@
 ## Unreleased
 - **Help Page**: A new "How to Play Minesweeper" page, reachable from the "Help" nav link, explaining the objective, the five cell types (illustrated with the game's real cell styles), the reveal/flag control modes and the `T` shortcut, how to win, and a handful of strategy tips. A "Start Playing" button links back to the board selection. The page is left-aligned for readability and responsive down to phone widths.
 - **Resume Fix**: The "Resume game" tile now appears on the selection view for a game that is still in progress in memory - for example after leaving it via the nav bar or the help page - instead of only after a hard reload.
+- **Game Animations**: A won game is celebrated with confetti falling once in front of the board, a lost game shakes the board, and the pause overlay fades in with a turning hourglass while the board stays hidden. The pause label stays in sight on boards larger than the screen. All of it is plain CSS and switched off for users who prefer reduced motion.
 - **Tooling**: Upgraded Elm toolchain to `0.19.3`, `elm-test` to `0.19.3-0`, `elm-tooling` to `1.21.0`, `svgo` to `4.1.0`, and `elm/virtual-dom` to `1.0.6`; removed unused `lucamug/style-framework` dependency and applied transitive security updates.
 
 ## v1.2.0 - Resume Interrupted Games (July 2026)

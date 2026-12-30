@@ -82,6 +82,10 @@ The project follows **Elm best practices** from [Structuring Web Apps](https://g
   - `update` accepts an extensible record (`{ a | game : Maybe GameModel, playedGameHistory : List FinishedGameHistoryEntry, currentView : View, runningGameSalt : String }`) rather than the full `Model`
   - Drives the `GameBoardStatus` state machine (`WaitOnStart`, `RunningGame`, `FinishedGame`)
 
+- **[src/Game/Confetti.elm](src/Game/Confetti.elm)** — Decorative confetti shown once after a win
+  - Exposes: `Particle`, `overlay`, `particles`
+  - Decides where and when particles fall; the motion lives in [src/main.css](src/main.css)
+
 - **[src/Game/History.elm](src/Game/History.elm)** — Game history tracker
   - Exposes: `GameHistoryQuery`, `formatDate`, `formatDuration`, `nextOrderDirection`, `queryParser`, `sortAndFilterListByQueryParameter`, `update`, `view`
   - `update` accepts an extensible record (`{ a | playedGameHistory : List FinishedGameHistoryEntry, currentView : View }`) rather than the full `Model`
@@ -102,7 +106,7 @@ The project follows **Elm best practices** from [Structuring Web Apps](https://g
 ### Browser Bootstrap & Assets
 
 - **[src/index.js](src/index.js)** — JS bootstrap, `Elm.Main.init` flags (`history`, `height`, `width`, `initPath`, `theme`, `runningGame`, `runningGameSalt`), `localStorage` bridge, and port subscriptions
-- **[src/main.css](src/main.css)** — Base page styles and the `[data-elm-hot="true"]` HMR wrapper height fix
+- **[src/main.css](src/main.css)** — Base page styles, the game animations (including their `prefers-reduced-motion` rule), and the `[data-elm-hot="true"]` HMR wrapper height fix
 - **[src/serviceWorker.js](src/serviceWorker.js)** — Optional service worker registration helper (currently unregistered by default via `serviceWorker.unregister()`)
 - `public/` — Static HTML, manifest, icons, and background assets bundled by Parcel
 

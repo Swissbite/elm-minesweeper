@@ -51,3 +51,162 @@ img {
   margin: 0;
   max-width: 100%;
 }
+
+/* ===== Game Animations ===== */
+
+/*
+  Win: confetti rain, once, in front of the board panel (see Game/Confetti.elm).
+  Delay and duration are set inline per particle.
+*/
+.confetti {
+  position: absolute;
+  inset: 0;
+  /* Boards can be taller than the screen; the rain should end where it is seen. */
+  max-height: 100vh;
+  overflow: hidden;
+  border-radius: 16px;
+}
+
+.confetti-fall {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  animation: confetti-fall linear both;
+}
+
+.confetti-paper {
+  animation: confetti-sway ease-in-out both;
+  animation-delay: inherit;
+  animation-duration: inherit;
+}
+
+.confetti-paper--left {
+  animation-name: confetti-sway-left;
+}
+
+@keyframes confetti-fall {
+  /* Particles wait for their start just above the clipped area. */
+  from {
+    transform: translateY(-24px);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes confetti-sway {
+  25% {
+    transform: translateX(14px) rotate(120deg) rotateX(180deg);
+  }
+  50% {
+    transform: translateX(-10px) rotate(240deg) rotateX(360deg);
+  }
+  75% {
+    transform: translateX(12px) rotate(360deg) rotateX(540deg);
+  }
+  to {
+    transform: translateX(0) rotate(480deg) rotateX(720deg);
+  }
+}
+
+@keyframes confetti-sway-left {
+  25% {
+    transform: translateX(-14px) rotate(-120deg) rotateX(180deg);
+  }
+  50% {
+    transform: translateX(10px) rotate(-240deg) rotateX(360deg);
+  }
+  75% {
+    transform: translateX(-12px) rotate(-360deg) rotateX(540deg);
+  }
+  to {
+    transform: translateX(0) rotate(-480deg) rotateX(720deg);
+  }
+}
+
+/* Lose: the board shakes and settles. */
+.board-shake {
+  animation: board-shake 0.6s ease-out;
+}
+
+@keyframes board-shake {
+  12% {
+    transform: translateX(-7px);
+  }
+  28% {
+    transform: translateX(6px);
+  }
+  44% {
+    transform: translateX(-5px);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+  76% {
+    transform: translateX(-2px);
+  }
+  90% {
+    transform: translateX(1px);
+  }
+}
+
+/* Pause: the overlay fades in, the hourglass is turned over again and again. */
+.pause-overlay {
+  /* Lets the label position itself relative to the overlay height (cqh). */
+  container-type: size;
+  animation: pause-fade-in 0.3s ease-out;
+}
+
+@keyframes pause-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/*
+  Keeps the label in sight on boards larger than the screen: horizontally it
+  sticks to the center of the scrolling board panel, vertically it stays within
+  the first screen height.
+*/
+.pause-overlay .pause-label {
+  position: sticky;
+  left: 50%;
+  align-self: flex-start;
+  margin-top: min(50cqh, 35vh);
+  transform: translate(-50%, -50%);
+}
+
+.hourglass-flip {
+  animation: hourglass-flip 3s ease-in-out infinite;
+}
+
+@keyframes hourglass-flip {
+  0%,
+  35% {
+    transform: rotate(0deg);
+  }
+  50%,
+  85% {
+    transform: rotate(180deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+
+  .board-shake,
+  .pause-overlay,
+  .hourglass-flip {
+    animation: none;
+  }
+}
